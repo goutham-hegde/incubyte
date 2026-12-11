@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+__pycache__/
+.venv/
+venv/
+*.pyc
+
+# Environment and local databases
+.env
+.env.local
+*.db
+*.sqlite3
+
+# Test/coverage artefacts that are regenerated (the committed report lives in docs/)
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# The assessment brief itself is not part of the submission
+*Incubyte Assessment.pdf
