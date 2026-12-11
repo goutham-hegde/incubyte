@@ -11,3 +11,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/health", tags=["health"])
+def health() -> dict[str, str]:
+    """Liveness probe: returns ok while the API process is running."""
+    return {"status": "ok"}
