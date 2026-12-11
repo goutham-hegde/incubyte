@@ -1,8 +1,23 @@
 """Application entry point: builds the FastAPI app and registers routers."""
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Event Ticket Booking API")
+from app import models  # noqa: F401  (registers tables on Base.metadata)
+from app.core.errors import register_error_handlers
+from app.database import Base, engine
+from app.routers import auth
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Create any missing tables on startup (no migration tool yet).
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
 
 # Allow the React dev server (any localhost port) to call the API from the browser.
 app.add_middleware(
@@ -11,6 +26,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+register_error_handlers(app)
+app.include_router(auth.router)
 
 
 @app.get("/health", tags=["health"])
