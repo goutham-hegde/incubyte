@@ -1,18 +1,41 @@
+import { useState } from 'react'
 import { CATEGORIES, CATEGORY_STYLES } from '../lib/eventStatus'
 import { hasActiveFilters } from '../lib/filters'
 import { Button, Field, Input, Select } from './ui'
 
-/** Controlled filter bar: name, venue, category, date range and price range. */
+/**
+ * Controlled filter bar: name, venue, category, date range and price range.
+ * On phones the fields are tucked behind a "Filters" button so events stay in view;
+ * from the `sm` breakpoint up they are always shown.
+ */
 export default function SearchFilters({ filters, onChange, onClear }) {
+  const [open, setOpen] = useState(false)
   const set = (key) => (event) => onChange({ ...filters, [key]: event.target.value })
+  const activeCount = Object.values(filters).filter((value) => value !== '').length
 
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
       aria-label="Search and filter events"
-      className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
+      className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls="filter-fields"
+        className="flex w-full items-center justify-between text-sm font-semibold text-slate-700 sm:hidden"
+      >
+        <span>
+          Search &amp; filters
+          {activeCount > 0 && (
+            <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">{activeCount} active</span>
+          )}
+        </span>
+        <span aria-hidden="true">{open ? '▲' : '▼'}</span>
+      </button>
+
+      <div id="filter-fields" className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${open ? 'mt-4' : 'hidden'} sm:mt-0 sm:grid`}>
         <Field label="Event name" id="f-name">
           <Input id="f-name" placeholder="e.g. Jazz" value={filters.name} onChange={set('name')} />
         </Field>
