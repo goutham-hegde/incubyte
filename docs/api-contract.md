@@ -14,12 +14,12 @@ The single source of truth shared by the FastAPI backend (written by the user) a
 | Code | Meaning |
 |---|---|
 | 200 / 201 / 204 | Success / created / deleted (no body) |
-| 400 | Business rule violated (bad ticket count, not enough seats, event already started, cancel after start) |
+| 400 | Business rule violated (not enough seats, event already started, cancel after start) |
 | 401 | Missing, invalid or expired token; wrong login credentials |
 | 403 | Authenticated but not allowed (not admin, not the booking owner) |
 | 404 | Event or booking not found |
 | 409 | Conflict (duplicate email, duplicate event code, booking already cancelled) |
-| 422 | Request body fails schema validation |
+| 422 | Request fails schema validation (missing field, wrong type, ticket count below 1 or not a whole number, ...) |
 
 ## Shapes
 
@@ -67,8 +67,8 @@ The single source of truth shared by the FastAPI backend (written by the user) a
 | `GET /api/events/search` | any user | optional query params below | `200` Event[] (upcoming only) | 401, 422 |
 | `POST /api/events` | admin | `{ event_code, name, venue, category, starts_at, ticket_price, seats_available }` | `201` Event | 403, 409 duplicate `event_code`, 422 |
 | `PUT /api/events/{id}` | admin | same fields as create (full replace) | `200` Event | 403, 404, 409 duplicate `event_code`, 422 |
-| `DELETE /api/events/{id}` | admin | none | `204` | 403, 404, 409 if confirmed bookings exist |
-| `POST /api/events/{id}/add-seats` | admin | `{ "seats": 50 }` (whole number >= 1) | `200` Event | 400/422 invalid, 403, 404 |
+| `DELETE /api/events/{id}` | admin | none | `204` | 403, 404, 409 if the event has any bookings |
+| `POST /api/events/{id}/add-seats` | admin | `{ "seats": 50 }` (whole number >= 1) | `200` Event | 422 not a whole number >= 1, 403, 404 |
 
 Search query params (all optional, combined with AND):
 `name` (case-insensitive contains), `venue` (contains), `category` (exact), `start_date` / `end_date` (`YYYY-MM-DD`, inclusive, on `starts_at`), `min_price`, `max_price`.
@@ -77,7 +77,7 @@ Search query params (all optional, combined with AND):
 
 | Endpoint | Who | Body | Success | Errors |
 |---|---|---|---|---|
-| `POST /api/events/{id}/book` | any user | `{ "tickets": 2 }` | `201` Booking | 400 tickets not a whole number >= 1, 400 more than seats available, 400 event already started, 404 |
+| `POST /api/events/{id}/book` | any user | `{ "tickets": 2 }` | `201` Booking | 422 tickets not a whole number >= 1, 400 more than seats available (or sold out), 400 event already started, 404 |
 | `GET /api/bookings/me` | any user | none | `200` Booking[] (newest first) | 401 |
 | `POST /api/bookings/{id}/cancel` | booking owner | none | `200` Booking (status `cancelled`) | 403 not owner, 404, 400 event already started, 409 already cancelled |
 
