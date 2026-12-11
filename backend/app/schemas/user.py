@@ -32,3 +32,16 @@ class UserRead(BaseModel):
     name: str
     email: EmailStr
     role: UserRole
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    """Successful login: the JWT plus the user, so the frontend needs no second call."""
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserRead
