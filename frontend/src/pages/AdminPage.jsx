@@ -140,7 +140,7 @@ export default function AdminPage() {
       {dialog?.type === 'delete' && (
         <ConfirmDialog
           title="Delete this event?"
-          message={`“${dialog.event.name}” will be permanently removed. Events with confirmed bookings can’t be deleted.`}
+          message={`“${dialog.event.name}” will be permanently removed. Events that have bookings can’t be deleted.`}
           confirmLabel="Delete event"
           danger
           onConfirm={handleDelete}

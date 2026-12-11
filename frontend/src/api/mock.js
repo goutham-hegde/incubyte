@@ -187,8 +187,8 @@ export async function mockRequest(method, path, { body, token } = {}) {
     if (method === 'DELETE') {
       requireAdmin(user)
       if (!event) fail(404, 'Event not found')
-      if (db.bookings.some((b) => b.event_id === id && b.status === 'confirmed')) {
-        fail(409, 'Cannot delete an event that still has confirmed bookings')
+      if (db.bookings.some((b) => b.event_id === id)) {
+        fail(409, 'Cannot delete an event that has bookings')
       }
       db.events = db.events.filter((e) => e.id !== id)
       saveDb(db)
@@ -201,7 +201,7 @@ export async function mockRequest(method, path, { body, token } = {}) {
     const event = db.events.find((e) => e.id === Number(match[1]))
     if (!event) fail(404, 'Event not found')
     const seats = body?.seats
-    if (!Number.isInteger(seats) || seats < 1) fail(400, 'Seats to add must be a whole number of at least 1')
+    if (!Number.isInteger(seats) || seats < 1) fail(422, 'seats: Input should be a whole number of at least 1')
     event.seats_available += seats
     saveDb(db)
     return event
@@ -211,7 +211,7 @@ export async function mockRequest(method, path, { body, token } = {}) {
     const event = db.events.find((e) => e.id === Number(match[1]))
     if (!event) fail(404, 'Event not found')
     const tickets = body?.tickets
-    if (!Number.isInteger(tickets) || tickets < 1) fail(400, 'Number of tickets must be a whole number of at least 1')
+    if (!Number.isInteger(tickets) || tickets < 1) fail(422, 'tickets: Input should be a whole number of at least 1')
     if (!startsInFuture(event)) fail(400, 'This event has already started and can no longer be booked')
     if (tickets > event.seats_available) {
       fail(400, `Only ${event.seats_available} seat(s) available, but ${tickets} requested`)
