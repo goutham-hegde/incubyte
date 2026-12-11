@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import models  # noqa: F401  (registers tables on Base.metadata)
 from app.core.errors import register_error_handlers
 from app.database import Base, engine
-from app.routers import auth
+from app.routers import auth, bookings, events
 
 
 @asynccontextmanager
@@ -29,6 +29,8 @@ app.add_middleware(
 
 register_error_handlers(app)
 app.include_router(auth.router)
+app.include_router(events.router)
+app.include_router(bookings.router)
 
 
 @app.get("/health", tags=["health"])
