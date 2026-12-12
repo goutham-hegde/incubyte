@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from app.models.booking import Booking, BookingStatus
+from app.repositories.event_repository import EventRepository
 from tests.helpers import event_payload, future, past
 
 EVENTS_URL = "/api/events"
@@ -215,3 +216,12 @@ def test_deleted_event_code_can_be_reused(client, make_event, admin_headers):
     assert response.status_code == 201
 
 
+def test_losing_a_race_for_an_event_code_is_a_conflict(client, make_event, admin_headers, monkeypatch):
+    make_event(event_code="CONC-001")
+    # Two admins saving at once: both pass the "is this code free?" check before either has saved.
+    monkeypatch.setattr(EventRepository, "get_by_code", lambda repository, code: None)
+
+    response = client.post(EVENTS_URL, json=event_payload(event_code="CONC-001"), headers=admin_headers)
+
+    assert response.status_code == 409
+    assert "already exists" in response.json()["detail"]
