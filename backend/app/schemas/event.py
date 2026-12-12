@@ -13,13 +13,17 @@ def _to_utc(value: datetime) -> datetime:
 
 
 UTCDatetime = Annotated[datetime, AfterValidator(_to_utc)]
+# Upper bounds keep absurd numbers out of the database, which cannot store them.
+MAX_SEATS = 1_000_000
+MAX_PRICE = Decimal("99999999.99")
+
 # Money in, at most 2 decimals; money out, as a plain JSON number (Decimal would serialise as a string).
 Price = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
 PriceOut = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 # strict=True: only real whole numbers (not 2.5, "2" or true).
-Seats = Annotated[int, Field(strict=True, ge=0)]
+Seats = Annotated[int, Field(strict=True, ge=0, le=MAX_SEATS)]
 
 
 class EventBase(BaseModel):
@@ -66,7 +70,7 @@ class EventSummary(BaseModel):
 
 
 class AddSeatsRequest(BaseModel):
-    seats: Annotated[int, Field(strict=True, ge=1)]
+    seats: Annotated[int, Field(strict=True, ge=1, le=MAX_SEATS)]
 
 
 class EventSearchParams(BaseModel):
@@ -77,8 +81,8 @@ class EventSearchParams(BaseModel):
     category: EventCategory | None = None
     start_date: date | None = None
     end_date: date | None = None
-    min_price: Annotated[Decimal, Field(ge=0)] | None = None
-    max_price: Annotated[Decimal, Field(ge=0)] | None = None
+    min_price: Annotated[Decimal, Field(ge=0, le=MAX_PRICE)] | None = None
+    max_price: Annotated[Decimal, Field(ge=0, le=MAX_PRICE)] | None = None
 
     @model_validator(mode="after")
     def ranges_must_make_sense(self) -> Self:

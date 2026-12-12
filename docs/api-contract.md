@@ -68,10 +68,10 @@ The single source of truth shared by the FastAPI backend (written by the user) a
 | `POST /api/events` | admin | `{ event_code, name, venue, category, starts_at, ticket_price, seats_available }` | `201` Event | 403, 409 duplicate `event_code`, 422 |
 | `PUT /api/events/{id}` | admin | same fields as create (full replace) | `200` Event | 403, 404, 409 duplicate `event_code`, 422 |
 | `DELETE /api/events/{id}` | admin | none | `204` | 403, 404, 409 if the event has any bookings |
-| `POST /api/events/{id}/add-seats` | admin | `{ "seats": 50 }` (whole number >= 1) | `200` Event | 422 not a whole number >= 1, 403, 404 |
+| `POST /api/events/{id}/add-seats` | admin | `{ "seats": 50 }` (whole number from 1 to 1,000,000) | `200` Event | 422 not a whole number from 1 to 1,000,000, 403, 404 |
 
 Search query params (all optional, combined with AND):
-`name` (case-insensitive contains), `venue` (contains), `category` (exact), `start_date` / `end_date` (`YYYY-MM-DD`, inclusive, on `starts_at`), `min_price`, `max_price`.
+`name` (case-insensitive contains), `venue` (contains), `category` (exact), `start_date` / `end_date` (`YYYY-MM-DD`, inclusive, on `starts_at`), `min_price`, `max_price`. An event holds at most 1,000,000 seats per create, update or add-seats request, and prices go up to 99,999,999.99; larger values are a 422.
 
 ## Bookings (all require a token)
 
