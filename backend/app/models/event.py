@@ -2,7 +2,7 @@ import enum
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Enum, String
+from sqlalchemy import CheckConstraint, Enum, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -18,11 +18,15 @@ class EventCategory(enum.StrEnum):
 
 class Event(Base):
     __tablename__ = "events"
-    # Safety net: even a bug in the service could never drive the seat count below zero.
-    __table_args__ = (CheckConstraint("seats_available >= 0", name="ck_events_seats_not_negative"),)
+    # Safety nets that hold even if the service has a bug or two requests race:
+    # the seat count never goes below zero, and no two codes are equal ignoring letter case.
+    __table_args__ = (
+        CheckConstraint("seats_available >= 0", name="ck_events_seats_not_negative"),
+        Index("uq_events_event_code_lower", text("lower(event_code)"), unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    event_code: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    event_code: Mapped[str] = mapped_column(String(50))
     name: Mapped[str] = mapped_column(String(200), index=True)
     venue: Mapped[str] = mapped_column(String(200))
     category: Mapped[EventCategory] = mapped_column(
