@@ -225,3 +225,12 @@ def test_losing_a_race_for_an_event_code_is_a_conflict(client, make_event, admin
 
     assert response.status_code == 409
     assert "already exists" in response.json()["detail"]
+
+
+def test_a_race_between_codes_differing_only_in_case_is_a_conflict(client, make_event, admin_headers, monkeypatch):
+    make_event(event_code="CONC-001")
+    monkeypatch.setattr(EventRepository, "get_by_code", lambda repository, code: None)
+
+    response = client.post(EVENTS_URL, json=event_payload(event_code="conc-001"), headers=admin_headers)
+
+    assert response.status_code == 409
