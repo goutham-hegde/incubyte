@@ -64,7 +64,11 @@ class EventService:
     def _ensure_code_is_free(self, event_code: str, owner_id: int | None = None) -> None:
         existing = self._events.get_by_code(event_code)
         if existing is not None and existing.id != owner_id:
-            raise ConflictError(f'Event code "{event_code}" already exists')
+            raise self._duplicate_code(event_code)
+
+    @staticmethod
+    def _duplicate_code(event_code: str) -> ConflictError:
+        return ConflictError(f'Event code "{event_code}" already exists')
 
     @contextmanager
     def _conflict_on_duplicate(self, event_code: str) -> Iterator[None]:
@@ -73,4 +77,4 @@ class EventService:
             yield
         except IntegrityError as error:
             self._uow.rollback()
-            raise ConflictError(f'Event code "{event_code}" already exists') from error
+            raise self._duplicate_code(event_code) from error
