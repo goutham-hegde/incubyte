@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from sqlalchemy.exc import IntegrityError
 
 from app.core.clock import utc_now
@@ -23,8 +26,9 @@ class EventService:
     def create(self, data: EventCreate) -> Event:
         self._ensure_code_is_free(data.event_code)
         event = Event(**data.model_dump())
-        self._events.add(event)
-        self._commit_unique(data.event_code)
+        with self._conflict_on_duplicate(data.event_code):
+            self._events.add(event)  # flushes, so a duplicate code can already fail here
+            self._uow.commit()
         return event
 
     def update(self, event_id: int, data: EventUpdate) -> Event:
@@ -32,7 +36,8 @@ class EventService:
         self._ensure_code_is_free(data.event_code, owner_id=event.id)
         for field, value in data.model_dump().items():
             setattr(event, field, value)
-        self._commit_unique(data.event_code)
+        with self._conflict_on_duplicate(data.event_code):
+            self._uow.commit()
         return event
 
     def delete(self, event_id: int) -> None:
@@ -61,9 +66,11 @@ class EventService:
         if existing is not None and existing.id != owner_id:
             raise ConflictError(f'Event code "{event_code}" already exists')
 
-    def _commit_unique(self, event_code: str) -> None:
-        """Commit, turning a lost race on the unique event code into the same 409 as the pre-check."""
+    @contextmanager
+    def _conflict_on_duplicate(self, event_code: str) -> Iterator[None]:
+        """Turn a lost race on the unique event code into the same 409 as the pre-check."""
         try:
-            self._uow.commit()
+            yield
         except IntegrityError as error:
+            self._uow.rollback()
             raise ConflictError(f'Event code "{event_code}" already exists') from error
