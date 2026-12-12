@@ -21,3 +21,17 @@ def test_oversized_price_filters_are_rejected(client, user_headers):
         response = client.get("/api/events/search", params={name: str(TOO_BIG)}, headers=user_headers)
 
         assert response.status_code == 422, name
+
+
+def test_oversized_ids_are_rejected(client, admin_headers):
+    calls = [
+        ("put", f"/api/events/{TOO_BIG}", event_payload()),
+        ("delete", f"/api/events/{TOO_BIG}", None),
+        ("post", f"/api/events/{TOO_BIG}/add-seats", {"seats": 1}),
+        ("post", f"/api/events/{TOO_BIG}/book", {"tickets": 1}),
+        ("post", f"/api/bookings/{TOO_BIG}/cancel", None),
+    ]
+    for method, url, body in calls:
+        response = client.request(method, url, json=body, headers=admin_headers)
+
+        assert response.status_code == 422, f"{method.upper()} {url}"
