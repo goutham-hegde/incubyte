@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.deps import get_current_user, get_event_service, require_admin
 from app.models.user import User
+from app.routers.params import RecordId
 from app.schemas.event import AddSeatsRequest, EventCreate, EventRead, EventSearchParams, EventUpdate
 from app.services.event_service import EventService
 
@@ -34,20 +35,20 @@ def create_event(data: EventCreate, _: User = Depends(require_admin), service: E
 
 @router.put("/{event_id}", response_model=EventRead)
 def update_event(
-    event_id: int, data: EventUpdate, _: User = Depends(require_admin), service: EventService = Depends(get_event_service)
+    event_id: RecordId, data: EventUpdate, _: User = Depends(require_admin), service: EventService = Depends(get_event_service)
 ):
     return service.update(event_id, data)
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: int, _: User = Depends(require_admin), service: EventService = Depends(get_event_service)):
+def delete_event(event_id: RecordId, _: User = Depends(require_admin), service: EventService = Depends(get_event_service)):
     service.delete(event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{event_id}/add-seats", response_model=EventRead)
 def add_seats(
-    event_id: int,
+    event_id: RecordId,
     data: AddSeatsRequest,
     _: User = Depends(require_admin),
     service: EventService = Depends(get_event_service),
