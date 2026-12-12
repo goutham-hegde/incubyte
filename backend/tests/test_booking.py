@@ -1,8 +1,16 @@
 """POST /api/events/{id}/book"""
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
+
+from app.database import get_db
+from app.main import app
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event
+from app.repositories.event_repository import EventRepository
 from tests.helpers import future, past
 
 
@@ -152,8 +160,6 @@ def test_seat_reservation_is_atomic_and_never_oversells(make_event, db_session):
     """The conditional UPDATE refuses to take seats that are no longer there."""
     from datetime import UTC, datetime
 
-    from app.repositories.event_repository import EventRepository
-
     event = make_event(seats_available=1)
     repository = EventRepository(db_session)
     now = datetime.now(UTC)
@@ -175,3 +181,43 @@ def test_two_users_cannot_both_book_the_last_seat(client, make_event, user_heade
     assert (first.status_code, second.status_code) == (201, 400)
     assert seats_left(db_session, event) == 0
     assert db_session.query(Booking).count() == 1
+
+
+def test_parallel_requests_never_oversell(
+    client, engine, make_event, make_user, auth_headers, db_session, monkeypatch
+):
+    """Eight buyers hit the API at the same moment for three seats: exactly three get one."""
+    buyers, seats = 8, 3
+    event = make_event(seats_available=seats)
+    headers = [auth_headers(make_user()) for _ in range(buyers)]
+
+    # Like production, and unlike the other tests, every request gets its own database session.
+    new_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    def session_per_request():
+        with new_session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = session_per_request
+
+    # Hold every request until all of them have seen the seats as free, so the friendly checks
+    # in the service pass for everyone and only the database guard is left to stop them.
+    everyone_has_read = threading.Barrier(buyers)
+    read_event = EventRepository.get
+
+    def read_then_wait(repository, event_id):
+        found = read_event(repository, event_id)
+        everyone_has_read.wait(timeout=10)
+        return found
+
+    monkeypatch.setattr(EventRepository, "get", read_then_wait)
+
+    def buy(buyer_headers):
+        return TestClient(app).post(book_url(event), json={"tickets": 1}, headers=buyer_headers)
+
+    with ThreadPoolExecutor(max_workers=buyers) as pool:
+        responses = list(pool.map(buy, headers))
+
+    assert sorted(r.status_code for r in responses) == [201] * seats + [400] * (buyers - seats)
+    assert seats_left(db_session, event) == 0
+    assert db_session.query(Booking).count() == seats
