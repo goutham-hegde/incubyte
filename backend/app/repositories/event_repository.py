@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, datetime, time
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -43,9 +43,8 @@ class EventRepository:
                 query = query.where(Event.category == filters.category)
             if filters.start_date:
                 query = query.where(Event.starts_at >= datetime.combine(filters.start_date, time.min, tzinfo=UTC))
-            if filters.end_date:  # inclusive: everything before the start of the following day
-                day_after = filters.end_date + timedelta(days=1)
-                query = query.where(Event.starts_at < datetime.combine(day_after, time.min, tzinfo=UTC))
+            if filters.end_date:  # inclusive: up to the last moment of that day
+                query = query.where(Event.starts_at <= datetime.combine(filters.end_date, time.max, tzinfo=UTC))
             if filters.min_price is not None:
                 query = query.where(Event.ticket_price >= filters.min_price)
             if filters.max_price is not None:
