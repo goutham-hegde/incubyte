@@ -101,3 +101,11 @@ def test_search_rejects_invalid_filters(client, user_headers):
     ]
     for params in bad_params:
         assert client.get(SEARCH_URL, params=params, headers=user_headers).status_code == 422, params
+
+
+def test_search_accepts_the_last_possible_end_date(client, make_event, user_headers):
+    make_event(event_code="A", starts_at=future(1))
+
+    response = client.get(SEARCH_URL, params={"end_date": "9999-12-31"}, headers=user_headers)
+
+    assert codes(response) == ["A"]
