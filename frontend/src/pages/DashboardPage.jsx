@@ -47,7 +47,7 @@ export default function DashboardPage() {
 
   function handleBooked(booking) {
     setBookingEvent(null)
-    toast.success(`Booked ${booking.tickets} ticket${booking.tickets > 1 ? 's' : ''} for ${booking.event.name} · ${formatPrice(booking.total_price)}`)
+    toast.success(`Booked ${booking.tickets} ticket${booking.tickets > 1 ? 's' : ''} for ${booking.event.name} · ${formatPrice(booking.total_price)} · code ${booking.booking_code}`)
     reload()
   }
 

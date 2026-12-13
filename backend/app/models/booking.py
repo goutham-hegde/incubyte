@@ -2,9 +2,10 @@ import enum
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Enum, ForeignKey
+from sqlalchemy import Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.booking_code import new_booking_code
 from app.database import Base
 from app.models.event import Event
 from app.models.types import Money, UTCDateTime
@@ -19,6 +20,7 @@ class Booking(Base):
     __tablename__ = "bookings"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    booking_code: Mapped[str] = mapped_column(String(12), unique=True, index=True, default=new_booking_code)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), index=True)
     tickets: Mapped[int]

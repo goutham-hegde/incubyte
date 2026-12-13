@@ -42,6 +42,7 @@ The single source of truth shared by the FastAPI backend (written by the user) a
 // Booking
 {
   "id": 21,
+  "booking_code": "TN-7K3F-9QXM",     // unique per booking; what its QR code contains
   "event_id": 7,
   "event": { "id": 7, "event_code": "CONC-2026-001", "name": "Sunset Live",
              "venue": "Beach Arena", "starts_at": "2026-12-31T18:30:00Z" },

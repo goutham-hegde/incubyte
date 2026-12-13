@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as api from '../api'
@@ -83,12 +84,25 @@ export default function MyBookingsPage() {
                 </Wristband>
 
                 <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
+                  {/* A cancelled booking admits nobody, so it gets no QR code. */}
+                  {booking.status !== 'cancelled' && (
+                    <QRCodeSVG
+                      value={booking.booking_code}
+                      size={112}
+                      marginSize={1}
+                      fgColor="#1b1024"
+                      className="shrink-0 self-center rounded-md border border-line"
+                      aria-label={`QR code for booking ${booking.booking_code}`}
+                    />
+                  )}
+
+                  <div className="min-w-0 flex-1">
                     <h2 className="font-display text-3xl uppercase leading-none [overflow-wrap:anywhere]">{booking.event.name}</h2>
                     <p className="mt-2 text-ink-soft">{booking.event.venue}</p>
-                    <p className="text-sm text-muted">
-                      Booking #{booking.id} · booked {formatDateTime(booking.booked_at)}
+                    <p className="mt-2 text-sm font-bold">
+                      Booking code <span className="select-all tracking-wider">{booking.booking_code}</span>
                     </p>
+                    <p className="text-sm text-muted">Booked {formatDateTime(booking.booked_at)}</p>
                   </div>
 
                   <div className="flex shrink-0 items-center justify-between gap-6">

@@ -8,12 +8,14 @@ from app import models  # noqa: F401  (registers tables on Base.metadata)
 from app.core.errors import register_error_handlers
 from app.database import Base, engine
 from app.routers import auth, bookings, events
+from app.schema_upgrade import add_booking_codes
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Create any missing tables on startup (no migration tool yet).
+    # Create any missing tables on startup, then upgrade older ones (no migration tool yet).
     Base.metadata.create_all(engine)
+    add_booking_codes(engine)
     yield
 
 

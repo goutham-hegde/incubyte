@@ -17,6 +17,7 @@ class BookingRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    booking_code: str
     event_id: int
     event: EventSummary
     tickets: int

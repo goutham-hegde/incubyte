@@ -8,7 +8,7 @@
  */
 import { ApiError } from './errors'
 
-const DB_KEY = 'ticketnest.mockdb'
+const DB_KEY = 'ticketnest.mockdb-codes'
 const CATEGORIES = ['concert', 'conference', 'sports', 'theatre']
 const DAY = 24 * 60 * 60 * 1000
 
@@ -34,9 +34,9 @@ function seed() {
     ],
     events,
     bookings: [
-      { id: 1, user_id: 2, event_id: 1, event: snapshot(events[0]), tickets: 2, total_price: 99.98, booked_at: iso(-1 * DAY), status: 'confirmed' },
-      { id: 2, user_id: 2, event_id: 7, event: snapshot(events[6]), tickets: 1, total_price: 20, booked_at: iso(-5 * DAY), status: 'confirmed' },
-      { id: 3, user_id: 2, event_id: 2, event: snapshot(events[1]), tickets: 1, total_price: 199, booked_at: iso(-3 * DAY), status: 'cancelled' },
+      { id: 1, booking_code: 'TN-DEM0-0001', user_id: 2, event_id: 1, event: snapshot(events[0]), tickets: 2, total_price: 99.98, booked_at: iso(-1 * DAY), status: 'confirmed' },
+      { id: 2, booking_code: 'TN-DEM0-0002', user_id: 2, event_id: 7, event: snapshot(events[6]), tickets: 1, total_price: 20, booked_at: iso(-5 * DAY), status: 'confirmed' },
+      { id: 3, booking_code: 'TN-DEM0-0003', user_id: 2, event_id: 2, event: snapshot(events[1]), tickets: 1, total_price: 199, booked_at: iso(-3 * DAY), status: 'cancelled' },
     ],
   }
 }
@@ -224,6 +224,7 @@ export async function mockRequest(method, path, { body, token } = {}) {
       event: { id: event.id, event_code: event.event_code, name: event.name, venue: event.venue, starts_at: event.starts_at },
       tickets,
       total_price: money(event.ticket_price * tickets),
+      booking_code: `TN-DEM0-${String(Date.now()).slice(-4)}`,
       booked_at: new Date().toISOString(),
       status: 'confirmed',
     }

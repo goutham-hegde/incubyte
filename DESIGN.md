@@ -36,6 +36,7 @@ Every event wears a festival wristband in its category colour. Tokens live in `f
 ## Components
 - `Wristband`: stitched solid band with a snap.
 - `CategoryTabs`: toggle buttons; the pressed one fills with its band colour.
+- A booking shows its code and a QR code that holds it. A cancelled booking keeps the code and loses the QR.
 - Buttons are pills at least 44px high. Delete actions are outlined in danger red and set apart from the others.
 - Icons are drawn SVG in one stroke weight. No emoji.
 
