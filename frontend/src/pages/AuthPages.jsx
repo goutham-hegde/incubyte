@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { isMockMode } from '../api'
 import { Button, ErrorBanner, Field, Input } from '../components/ui'
 import Wristband from '../components/Wristband'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { DEMO_ACCOUNTS, DEMO_MISSING, SHOW_DEMO_LOGIN } from '../lib/demoAccounts'
 import { CATEGORIES, CATEGORY_STYLES } from '../lib/eventStatus'
 
 /** Shared two-column shell: pitch on the left (desktop), form card on the right. */
@@ -50,17 +50,21 @@ export function LoginPage() {
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function signIn(email, password, isDemo = false) {
     setBusy(true)
     setError('')
     try {
-      await login(form.email.trim(), form.password)
+      await login(email, password)
       navigate(location.state?.from ?? '/', { replace: true })
     } catch (err) {
-      setError(err.message)
+      setError(isDemo && err.status === 401 ? DEMO_MISSING : err.message)
       setBusy(false)
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    signIn(form.email.trim(), form.password)
   }
 
   return (
@@ -88,10 +92,19 @@ export function LoginPage() {
           Log in
         </Button>
       </form>
-      {isMockMode && (
-        <p className="mt-5 rounded-lg bg-[#fff3d1] p-3 text-xs text-ink">
-          Demo mode. Admin: <b>admin@example.com</b> / <b>admin12345</b> · User: <b>asha@example.com</b> / <b>password123</b>
-        </p>
+      {SHOW_DEMO_LOGIN && (
+        <div className="mt-5 border-t-2 border-dashed border-line pt-4" role="group" aria-labelledby="demo-title">
+          <p id="demo-title" className="text-center text-sm font-bold">
+            Or try a demo account
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {DEMO_ACCOUNTS.map((account) => (
+              <Button key={account.email} variant="secondary" disabled={busy} onClick={() => signIn(account.email, account.password, true)}>
+                {account.label}
+              </Button>
+            ))}
+          </div>
+        </div>
       )}
     </AuthShell>
   )
