@@ -1,4 +1,5 @@
 """POST /api/events/{id}/book"""
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -221,3 +222,24 @@ def test_parallel_requests_never_oversell(
     assert sorted(r.status_code for r in responses) == [201] * seats + [400] * (buyers - seats)
     assert seats_left(db_session, event) == 0
     assert db_session.query(Booking).count() == seats
+
+
+# ---- booking codes -----------------------------------------------------------
+def test_every_booking_gets_its_own_code(client, make_event, user_headers):
+    event = make_event()
+
+    codes = [client.post(book_url(event), json={"tickets": 1}, headers=user_headers).json()["booking_code"] for _ in range(3)]
+
+    assert all(re.fullmatch(r"TN-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}", code) for code in codes), codes
+    assert len(set(codes)) == 3
+
+
+def test_a_booking_keeps_its_code_after_cancelling(client, make_event, user_headers):
+    event = make_event()
+    booked = client.post(book_url(event), json={"tickets": 1}, headers=user_headers).json()
+
+    cancelled = client.post(f"/api/bookings/{booked['id']}/cancel", headers=user_headers).json()
+    listed = client.get("/api/bookings/me", headers=user_headers).json()
+
+    assert cancelled["booking_code"] == booked["booking_code"]
+    assert listed[0]["booking_code"] == booked["booking_code"]
