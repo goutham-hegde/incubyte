@@ -244,8 +244,8 @@ the order of commits. I chose not to rewrite the history again.
 
 ### Chat history
 The Claude Code sessions used for this project are in [`prompts/`](prompts/), in the files the tool saved them as.
-They were not edited or summarised. Only my email address, my Windows user name in file paths, account identifiers
-and the names of my unrelated projects were replaced with placeholders.
+They were not edited or summarised. Only personal details were replaced with placeholders: email addresses, my
+Windows and local Git user names, account identifiers and the names of my unrelated projects.
 
 ### Reflection
 AI changed my role from writing code to deciding and checking. A full-stack app with tests was working far sooner than
