@@ -5,7 +5,7 @@ upcoming events, book tickets and cancel bookings. Admins manage events and seat
 
 - **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, SQLite (a real database file), JWT authentication, pytest
 - **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Vitest + Testing Library
-- **Tests:** 107 backend tests (93% coverage) and 25 frontend tests, all passing. See [`docs/test-report.md`](docs/test-report.md).
+- **Tests:** 112 backend tests (93% coverage) and 35 frontend tests, all passing. See [`docs/test-report.md`](docs/test-report.md).
 
 ## Screenshots
 
@@ -23,9 +23,12 @@ upcoming events, book tickets and cancel bookings. Admins manage events and seat
 
 ## Features
 
-**Everyone (logged in):** register and log in, see upcoming events (soonest first), search and filter by name, venue,
-category, date range and price range, book a chosen number of tickets (live total price), view "My Bookings" and cancel
+**Everyone (logged in):** register and log in, see upcoming events (soonest first), switch between category tabs
+(concerts, conferences, sports, theatre), search and filter by name, venue, date range and price range, book a chosen number of tickets (live total price), view "My Bookings" and cancel
 a booking before its event starts. The **Book** button is disabled for sold-out or already-started events.
+
+Every booking gets a unique code (such as `TN-7K3F-9QXM`), shown on **My Bookings** with a QR code that holds it.
+There is no check-in screen that verifies a scanned code.
 
 **Admins:** add, edit and delete events, and add seats to an event.
 
@@ -48,6 +51,10 @@ pip install -r requirements.txt
 # Admins cannot be created through the public API, so create one with the seed command:
 python -m app.seed --name Admin --email admin@example.com --password admin12345
 
+# Or, to try the app quickly, create the demo admin and demo user behind the login page's one-click buttons.
+# Their passwords are public: don't do this on a server with real data.
+python -m app.seed --demo
+
 uvicorn app.main:app --reload     # API on http://localhost:8000, interactive docs at /docs
 ```
 
@@ -64,6 +71,9 @@ npm run dev                       # prints the local URL, usually http://localho
 The frontend calls `http://localhost:8000` by default. To point it elsewhere, create `frontend/.env` containing
 `VITE_API_URL=https://your-api-host` (see `frontend/.env.example`). The backend allows browser requests from any
 `localhost` port.
+
+The login page offers **Demo user** and **Demo admin** buttons while developing (run `python -m app.seed --demo`
+first). A production build hides them unless `VITE_DEMO_LOGIN=true`.
 
 **No backend handy?** `npm run dev:mock` runs the UI against an in-browser mock of the API
 (demo logins `admin@example.com` / `admin12345` and `asha@example.com` / `password123`). The mock follows
@@ -133,11 +143,14 @@ imports HTTP types. `UnitOfWork` commits "take the seats **and** save the bookin
 - The frontend derives "sold out", "started" and "can cancel" from the data; the server still enforces every rule.
 
 **Known limitations**
-- Tables are created at startup with `create_all`; there is no migration tool (Alembic) yet. A database file created
+- Tables are created at startup with `create_all`; there is no migration tool (Alembic) yet. The one later column,
+  the booking code, is added to an older database by a small startup step (`schema_upgrade.py`). A database file created
   before the letter-case fix keeps its old event code index; delete the file to rebuild it.
 - Developed and tested on SQLite. A PostgreSQL `DATABASE_URL` should work with SQLAlchemy but needs a driver
   (for example `psycopg`) and has **not** been tested here.
 - The JWT is kept in `localStorage` (simple, but exposed to XSS); there are no refresh tokens and no pagination.
+- The demo accounts have public passwords and the demo admin can edit and delete events, so seed them only where
+  the data does not matter.
 - Not deployed; there is no live link.
 
 ## Project structure
@@ -148,7 +161,7 @@ backend/
     routers/        HTTP endpoints          services/       business rules
     repositories/   database access         models/         SQLAlchemy tables
     schemas/        request/response models core/           security, errors, dependencies, clock, unit of work
-    seed.py         create an admin         main.py         app setup
+    seed.py         admin and demo accounts main.py         app setup, schema_upgrade.py for older databases
   tests/            pytest suite (real SQLite file)
 frontend/
   src/
@@ -157,7 +170,7 @@ frontend/
     pages/          Login/Register, Dashboard, MyBookings, Admin
     context/        Auth and toast providers          lib/   pure helpers
 docs/               api-contract.md, test-report.md, screenshots/
-prompts/            exported AI chat history (see below)
+prompts/            AI chat history as Claude Code saved it (see below)
 ```
 
 ## Development process and TDD
@@ -165,7 +178,7 @@ prompts/            exported AI chat history (see below)
 Backend features were written test-first, with the tests run and failing before the implementation. For the main
 features, though, tests and implementation were committed together, so the history does not show those red steps.
 Some registration tests passed immediately because the layered implementation already covered those rules, and so did
-the parallel-booking test, which was added after the booking code. The frontend tests were written alongside the
+the parallel-booking test, which was added after the booking code. Most frontend tests were written alongside the
 components rather than strictly first.
 
 **Where to see Red -> Green -> Refactor in the history:**
@@ -173,19 +186,20 @@ components rather than strictly first.
 - five bugs found by checking the finished backend against the brief, each as a failing `test(backend): ...` commit
   followed by its `fix(backend): ...` commit: two races on duplicate event codes, oversized numbers, oversized ids,
   and searching up to the last possible date;
-- one `refactor(backend): ...` commit after those fixes.
+- one `refactor(backend): ...` commit after those fixes;
+- later work, each as a `test...: ...` commit followed by its `feat...: ...` commit: the category tabs, the one-click
+  demo logins and the booking codes. The tests were written and seen failing before the code. Two mistakes in the
+  demo-login screen test were fixed while writing that code, and its test commit holds the corrected version. The new
+  date-format tests are in the same commit as the redesign.
 
 As a sanity check that the tests are meaningful, the assistant temporarily broke three rules (the oversell guard, the
 owner check, the total price calculation) and confirmed the tests failed each time.
 
 ## My AI Usage
 
-> **Author: please review this section and edit it in your own words before submitting.** The facts below describe
-> how the AI assistant was used; the bracketed parts are things only you can fill in.
-
 ### Tools used
 - **Claude Code** (Anthropic's command-line coding assistant), model **Claude Sonnet 5.5**, for every part of this project.
-- [Add any other AI tool you used, or delete this line.]
+- **Impeccable** (a third-party design skill run inside Claude Code), for the frontend redesign.
 
 ### How I used them
 - **Understanding and planning:** asked the assistant to read the assessment PDF and explain every requirement,
@@ -199,22 +213,50 @@ owner check, the total price calculation) and confirmed the tests failed each ti
 - **Backend:** the assistant wrote the backend code and tests: project scaffold, registration, login/JWT and the
   admin guard, events CRUD, search, booking, add-seats, and cancellation. It also ran end-to-end checks against a
   live server and used temporary "break the rule" experiments to confirm the tests catch bugs.
+- **Redesign:** the assistant rebuilt the frontend's visual design with the Impeccable skill. It proposed looks as
+  sketches, built the one I chose, and checked every user flow in headless Chrome. The design rules are in
+  [`DESIGN.md`](DESIGN.md).
+- **Later features:** the assistant built the category tabs, the one-click demo logins and the booking codes with QR
+  tickets, writing their tests first. It decoded the QR codes from screenshots to confirm they scan, and booked from two
+  accounts, with a server restart in between, to confirm both see the same seat count.
 - **Documentation:** the assistant drafted this README and generated the test report.
-- **What I did myself:** [Describe your own contribution, for example: ran the test suites on my machine, reviewed the
-  generated code, set up the GitHub repository, chose the framework and design decisions, made the commits.]
+- **Checking the result:** I asked the assistant to check the finished backend against the brief. That check, and the fixes that
+  followed, turned up five bugs the passing tests had missed. They were fixed test-first.
+
+### What I did myself
+- Chose the backend stack. I was drawn to trying Rails, but went with FastAPI because I know Python well.
+- Set up the GitHub repository and the local backend environment with its dependencies.
+- Directed the work task by task, and decided when and how it was committed, including which commits carry the
+  AI co-author line.
+- Chose the new look ("wristbands") from the sketches, had the multicoloured stripe removed, and asked for the
+  category tabs, the demo logins and the booking codes with QR tickets.
+- Questioned the gaps: whether every backend requirement was met, and why the TDD history did not show. The second
+  question led to the visible red, green and refactor commits.
+
+The code, tests and documentation were written by the assistant.
 
 ### Commit attribution
-The brief asks for a co-author trailer on every AI-assisted commit. **The commits in this repository do not carry
-one.** Most of them had a `Co-Authored-By: Claude Sonnet 5.5` trailer at first; I rewrote the history to remove it, so
-that GitHub lists only my account as a contributor. The rewrite changed commit messages and hashes, not the code or the
-order of commits. The assistant wrote most or all of the code in these commits, including the ones whose messages do
-not mention it.
+The brief asks for a co-author trailer on every AI-assisted commit. The commits made from 13 December 2026 onwards
+carry `Co-Authored-By: Claude Sonnet 5.5`. **The earlier commits, up to `b72b15e`, do not**, although the assistant
+wrote most or all of the code in them. Most of them had the trailer at first; I rewrote the history to remove it, so
+that GitHub listed only my account as a contributor. That rewrite changed commit messages and hashes, not the code or
+the order of commits. I chose not to rewrite the history again.
 
 ### Chat history
-Every Claude Code session used for this project is saved unedited in [`prompts/`](prompts/), exactly as the tool
-stored it (`.jsonl` transcripts). Only local file paths and personal details were redacted.
+The Claude Code sessions used for this project are in [`prompts/`](prompts/), in the files the tool saved them as.
+They were not edited or summarised. Only my email address, my Windows user name in file paths, account identifiers
+and the names of my unrelated projects were replaced with placeholders.
 
 ### Reflection
-[Write your own reflection here. Things you might cover: how AI changed your workflow and speed; what you had to check
-or correct yourself; where it helped most (boilerplate, tests, finding bugs) and where you did not trust it; what you
-learned about FastAPI/React from reading the generated code; and what you would do differently next time.]
+AI changed my role from writing code to deciding and checking. A full-stack app with tests was working far sooner than
+I could have typed it, so my time went into choosing the stack, directing the order of work and asking whether it was
+really done.
+
+That last part mattered most. All tests were passing when I asked for a check against the brief, and there were still
+five bugs, including a duplicate event code under simultaneous requests returning a server error. Passing tests only
+show that what was tested works.
+
+I also learned that process needs attention from the start. I paused commits for a while and then committed finished
+features in large pieces, so most of the test-first work never showed in the history. Next time I would commit every
+red and green step as it happens, settle how AI use is credited before the first commit, and write more of the code
+myself so that I know each layer as well as I would if I had built it.
