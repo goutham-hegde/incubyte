@@ -29,7 +29,7 @@ export default function AddSeatsModal({ event, onClose, onAdded }) {
   return (
     <Modal title="Add seats" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <p className="text-sm text-slate-600">
+        <p className="text-ink-soft">
           <b>{event.name}</b> currently has <b>{event.seats_available}</b> seats available.
         </p>
         <Field label="Seats to add" id="add-seats">

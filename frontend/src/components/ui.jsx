@@ -1,11 +1,14 @@
 // Small shared building blocks so every page looks and behaves consistently.
 
+import { AlertIcon } from './icons'
+
 const BUTTON_VARIANTS = {
-  primary:
-    'bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow-sm hover:from-indigo-500 hover:to-fuchsia-500 focus-visible:outline-indigo-600',
-  secondary: 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 focus-visible:outline-slate-400',
-  danger: 'bg-rose-600 text-white hover:bg-rose-500 focus-visible:outline-rose-600',
-  ghost: 'text-slate-600 hover:bg-slate-100 focus-visible:outline-slate-400',
+  primary: 'bg-ink text-white hover:bg-ink-hover',
+  secondary: 'bg-white text-ink ring-[1.5px] ring-inset ring-ink hover:bg-ground',
+  danger: 'bg-danger text-white hover:bg-[#8f1b22]',
+  dangerOutline: 'bg-white text-danger ring-[1.5px] ring-inset ring-danger hover:bg-[#fdecec]',
+  ghost: 'text-ink-soft hover:bg-ground',
+  shell: 'text-white ring-[1.5px] ring-inset ring-white/60 hover:bg-white/10',
 }
 
 export function Button({ variant = 'primary', className = '', loading = false, disabled, children, ...props }) {
@@ -13,7 +16,7 @@ export function Button({ variant = 'primary', className = '', loading = false, d
     <button
       type="button"
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:bg-[#e4e0ea] disabled:text-muted disabled:ring-0 ${BUTTON_VARIANTS[variant]} ${className}`}
       {...props}
     >
       {loading && <Spinner size="h-4 w-4" />}
@@ -33,20 +36,24 @@ export function Spinner({ size = 'h-6 w-6' }) {
 
 export function PageLoader({ label = 'Loading...' }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-24 text-indigo-600">
+    <div className="flex flex-col items-center justify-center gap-3 py-24">
       <Spinner size="h-8 w-8" />
-      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className="text-sm font-semibold text-muted">{label}</p>
     </div>
   )
 }
 
-export function EmptyState({ icon = '🎟️', title, message, action }) {
+export function EmptyState({ title, message, action }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
-      <div className="mb-3 text-5xl">{icon}</div>
-      <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-      {message && <p className="mt-1 max-w-md text-sm text-slate-500">{message}</p>}
-      {action && <div className="mt-5">{action}</div>}
+    <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-edge/60 px-6 py-14 text-center">
+      {/* A blank band: nothing printed on it yet. */}
+      <div className="wristband mb-6 w-52" style={{ '--band': 'var(--color-spent)' }} aria-hidden="true">
+        <span />
+        <span className="snap" />
+      </div>
+      <h3 className="font-display text-3xl uppercase leading-none">{title}</h3>
+      {message && <p className="mt-2 max-w-md text-muted">{message}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   )
 }
@@ -54,10 +61,11 @@ export function EmptyState({ icon = '🎟️', title, message, action }) {
 export function ErrorBanner({ message, onRetry }) {
   if (!message) return null
   return (
-    <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-      <span>{message}</span>
+    <div role="alert" className="flex items-center gap-3 rounded-lg border-[1.5px] border-danger bg-[#fdecec] px-4 py-3 text-sm font-semibold text-[#8f1b22]">
+      <AlertIcon className="h-5 w-5 shrink-0" />
+      <span className="flex-1">{message}</span>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="shrink-0 font-semibold underline underline-offset-2">
+        <button type="button" onClick={onRetry} className="shrink-0 font-extrabold underline underline-offset-4">
           Try again
         </button>
       )}
@@ -66,16 +74,16 @@ export function ErrorBanner({ message, onRetry }) {
 }
 
 const FIELD_CLASSES =
-  'block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600'
+  'block min-h-11 w-full min-w-0 rounded-lg border-[1.5px] border-edge bg-white px-3 text-base text-ink placeholder:text-muted hover:border-ink sm:text-sm'
 
 export function Field({ label, id, hint, children }) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-slate-700">
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-bold">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   )
 }

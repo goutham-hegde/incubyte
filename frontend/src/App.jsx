@@ -8,7 +8,7 @@ import MyBookingsPage from './pages/MyBookingsPage'
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-indigo-50/40">
+    <div className="min-h-screen">
       <Navbar />
       <main>
         <Routes>

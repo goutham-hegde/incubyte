@@ -24,7 +24,7 @@ export default function ConfirmDialog({ title, message, confirmLabel = 'Confirm'
   return (
     <Modal title={title} onClose={onClose}>
       <div className="space-y-5">
-        <p className="text-sm text-slate-600">{message}</p>
+        <p className="text-ink-soft">{message}</p>
         <ErrorBanner message={error} />
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={onClose} disabled={busy}>

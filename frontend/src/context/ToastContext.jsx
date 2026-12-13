@@ -1,12 +1,19 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { AlertIcon, CheckIcon, CloseIcon } from '../components/icons'
 
 const ToastContext = createContext(null)
 const TOAST_DURATION_MS = 4000
 
 const TONES = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  error: 'border-rose-200 bg-rose-50 text-rose-800',
-  info: 'border-indigo-200 bg-indigo-50 text-indigo-800',
+  success: 'border-ok',
+  error: 'border-danger',
+  info: 'border-ink',
+}
+
+const TONE_ICONS = {
+  success: <CheckIcon className="h-5 w-5 shrink-0 text-ok" />,
+  error: <AlertIcon className="h-5 w-5 shrink-0 text-danger" />,
+  info: null,
 }
 
 /** Small, auto-dismissing notifications shown in the bottom-right corner. */
@@ -45,16 +52,17 @@ export function ToastProvider({ children }) {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${TONES[toast.tone]}`}
+            className={`pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border-2 bg-white py-2 pl-4 pr-2 text-sm font-semibold shadow-[0_12px_28px_-10px_rgb(27_16_36/0.4)] ${TONES[toast.tone]}`}
           >
+            {TONE_ICONS[toast.tone]}
             <span className="flex-1">{toast.message}</span>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="-mr-1 rounded p-0.5 opacity-60 hover:opacity-100"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-ground"
             >
-              ✕
+              <CloseIcon />
             </button>
           </div>
         ))}

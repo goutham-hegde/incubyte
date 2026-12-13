@@ -2,12 +2,12 @@
 
 export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre']
 
-/** Visual identity for each category: label, emoji and Tailwind colour classes. */
+/** Display name for each category. The band colour comes from the `cat-<category>` CSS class. */
 export const CATEGORY_STYLES = {
-  concert: { label: 'Concert', icon: '🎵', band: 'from-fuchsia-500 to-pink-500', badge: 'bg-fuchsia-100 text-fuchsia-700' },
-  conference: { label: 'Conference', icon: '🎤', band: 'from-sky-500 to-indigo-500', badge: 'bg-sky-100 text-sky-700' },
-  sports: { label: 'Sports', icon: '⚽', band: 'from-emerald-500 to-teal-500', badge: 'bg-emerald-100 text-emerald-700' },
-  theatre: { label: 'Theatre', icon: '🎭', band: 'from-amber-500 to-orange-500', badge: 'bg-amber-100 text-amber-700' },
+  concert: { label: 'Concert', plural: 'Concerts' },
+  conference: { label: 'Conference', plural: 'Conferences' },
+  sports: { label: 'Sports', plural: 'Sports' },
+  theatre: { label: 'Theatre', plural: 'Theatre' },
 }
 
 export const LOW_SEATS_THRESHOLD = 10
@@ -40,6 +40,18 @@ export const bookingTotal = (price, tickets) => Math.round(price * tickets * 100
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 export const formatDateTime = (iso) => dateTime.format(new Date(iso))
+
+const bandDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+const bandTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+
+/** Short day as printed on a wristband; the year only appears when it is not this year. */
+export function formatBandDay(iso, now = new Date()) {
+  const date = new Date(iso)
+  const year = date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`
+  return `${bandDay.format(date).replace(/,/g, '')}${year}`
+}
+
+export const formatBandTime = (iso) => bandTime.format(new Date(iso))
 
 /** ISO string -> value accepted by <input type="datetime-local"> (local time). */
 export function toLocalInputValue(iso) {

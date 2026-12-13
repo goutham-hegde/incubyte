@@ -9,6 +9,7 @@ import {
   isLowOnSeats,
   isSoldOut,
   toLocalInputValue,
+  formatBandDay,
 } from './eventStatus'
 
 const NOW = new Date('2026-12-11T12:00:00Z')
@@ -76,5 +77,18 @@ describe('datetime-local conversion', () => {
   it('round-trips an ISO string through the input format', () => {
     const iso = '2026-12-31T18:30:00.000Z'
     expect(fromLocalInputValue(toLocalInputValue(iso))).toBe(iso)
+  })
+})
+
+describe('wristband date', () => {
+  const now = new Date('2026-12-13T12:00:00')
+
+  it('leaves out the year for events this year and keeps it for later years', () => {
+    expect(formatBandDay('2026-12-20T12:00:00', now)).not.toMatch(/2026/)
+    expect(formatBandDay('2027-01-03T12:00:00', now)).toMatch(/2027/)
+  })
+
+  it('carries no time, so it stays on one line', () => {
+    expect(formatBandDay('2027-01-03T18:30:00', now)).not.toMatch(/30/)
   })
 })

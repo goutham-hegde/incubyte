@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../api'
 import BookModal from '../components/BookModal'
+import CategoryTabs from '../components/CategoryTabs'
 import EventCard from '../components/EventCard'
 import SearchFilters from '../components/SearchFilters'
 import { Button, EmptyState, ErrorBanner, PageLoader } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { formatPrice } from '../lib/eventStatus'
+import { CATEGORY_STYLES, formatPrice } from '../lib/eventStatus'
 import { EMPTY_FILTERS, hasActiveFilters } from '../lib/filters'
 
 const SEARCH_DEBOUNCE_MS = 350
@@ -50,21 +51,33 @@ export default function DashboardPage() {
     reload()
   }
 
+  // A category tab on its own gets its own heading; any typed filter makes it a search.
+  const { category, ...typed } = filters
+  const heading = hasActiveFilters(typed)
+    ? 'Search results'
+    : category
+      ? `${CATEGORY_STYLES[category].label} events`
+      : 'Upcoming events'
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-6 py-10 text-white shadow-lg sm:px-10">
-        <div className="absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Hi {user.name.split(' ')[0]}, what’s the plan?</h1>
-        <p className="mt-2 max-w-xl text-indigo-100">Browse upcoming events, filter by what you love, and grab your tickets before they’re gone.</p>
+    <>
+      <section className="on-ink bg-ink text-white">
+        <div className="mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+          <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-7xl">Hi {user.name.split(' ')[0]}, what’s the plan?</h1>
+          <p className="mt-3 max-w-xl text-shell-soft">Browse upcoming events, filter by what you love, and grab your tickets before they’re gone.</p>
+        </div>
       </section>
 
-      <SearchFilters filters={filters} onChange={setFilters} onClear={() => setFilters(EMPTY_FILTERS)} />
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+        <CategoryTabs selected={filters.category} onSelect={(value) => setFilters((current) => ({ ...current, category: value }))} />
 
-      <section aria-live="polite">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">{hasActiveFilters(filters) ? 'Search results' : 'Upcoming events'}</h2>
-          {!loading && !error && <span className="text-sm text-slate-500">{events.length} found</span>}
-        </div>
+        <SearchFilters filters={filters} onChange={setFilters} onClear={() => setFilters(EMPTY_FILTERS)} />
+
+        <section aria-live="polite" className="pt-3">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <h2 className="font-display text-4xl uppercase leading-none">{heading}</h2>
+            {!loading && !error && <span className="text-sm font-semibold text-muted">{events.length} found</span>}
+          </div>
 
         <ErrorBanner message={error} onRetry={reload} />
 
@@ -72,7 +85,6 @@ export default function DashboardPage() {
           <PageLoader label="Finding events..." />
         ) : !error && events.length === 0 ? (
           <EmptyState
-            icon="🔎"
             title="No events found"
             message={hasActiveFilters(filters) ? 'Try widening your search or clearing the filters.' : 'There are no upcoming events right now. Check back soon!'}
             action={hasActiveFilters(filters) && <Button onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</Button>}
@@ -84,9 +96,10 @@ export default function DashboardPage() {
             ))}
           </div>
         )}
-      </section>
+        </section>
+      </div>
 
       {bookingEvent && <BookModal event={bookingEvent} onClose={() => setBookingEvent(null)} onBooked={handleBooked} />}
-    </div>
+    </>
   )
 }

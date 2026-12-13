@@ -2,38 +2,39 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { isMockMode } from '../api'
 import { Button, ErrorBanner, Field, Input } from '../components/ui'
+import Wristband from '../components/Wristband'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { CATEGORIES, CATEGORY_STYLES } from '../lib/eventStatus'
 
 /** Shared two-column shell: pitch on the left (desktop), form card on the right. */
 function AuthShell({ title, subtitle, children, footer }) {
   return (
-    <div className="mx-auto grid min-h-[calc(100vh-4.5rem)] max-w-6xl items-center gap-10 px-4 py-10 lg:grid-cols-2">
-      <div className="hidden lg:block">
-        <p className="mb-4 inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-700">
-          Live events, one tap away
-        </p>
-        <h1 className="text-5xl font-extrabold leading-tight tracking-tight text-slate-900">
-          Your next{' '}
-          <span className="bg-gradient-to-r from-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">unforgettable night</span>{' '}
-          starts here.
-        </h1>
-        <p className="mt-5 max-w-md text-lg text-slate-600">
-          Discover concerts, conferences, sports and theatre. Book in seconds and manage every ticket in one place.
-        </p>
-        <div className="mt-8 flex gap-3 text-4xl" aria-hidden="true">
-          <span>🎵</span>
-          <span>🎤</span>
-          <span>⚽</span>
-          <span>🎭</span>
+    <div className="on-ink min-h-[calc(100vh-4rem)] bg-ink">
+      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 px-4 py-10 lg:grid-cols-2">
+        <div className="hidden text-white lg:block">
+          <h1 className="font-display text-8xl uppercase leading-[0.9]">Your next unforgettable night starts here.</h1>
+          <p className="mt-6 max-w-md text-lg text-shell-soft">
+            Discover concerts, conferences, sports and theatre. Book in seconds and manage every ticket in one place.
+          </p>
+          <ul className="mt-8 max-w-sm space-y-2">
+            {CATEGORIES.map((category) => (
+              <li key={category}>
+                <Wristband category={category} className="rounded-md !py-2.5">
+                  <span className="font-display text-xl uppercase leading-none">{CATEGORY_STYLES[category].plural}</span>
+                </Wristband>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
 
-      <div className="mx-auto w-full max-w-md rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200">
-        <h2 className="text-2xl font-extrabold text-slate-900">{title}</h2>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
-        <div className="mt-6">{children}</div>
-        <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
+        {/* The card is a light surface again, so it needs the ink focus ring. */}
+        <div className="mx-auto w-full max-w-md rounded-2xl bg-white p-6 sm:p-8 [&_:focus-visible]:!outline-ink">
+          <h2 className="font-display text-4xl uppercase leading-none">{title}</h2>
+          <p className="mt-2 text-muted">{subtitle}</p>
+          <div className="mt-6">{children}</div>
+          <p className="mt-6 text-center text-sm text-muted">{footer}</p>
+        </div>
       </div>
     </div>
   )
@@ -69,7 +70,7 @@ export function LoginPage() {
       footer={
         <>
           New here?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+          <Link to="/register" className="font-extrabold text-ink underline underline-offset-4">
             Create an account
           </Link>
         </>
@@ -88,7 +89,7 @@ export function LoginPage() {
         </Button>
       </form>
       {isMockMode && (
-        <p className="mt-5 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+        <p className="mt-5 rounded-lg bg-[#fff3d1] p-3 text-xs text-ink">
           Demo mode. Admin: <b>admin@example.com</b> / <b>admin12345</b> · User: <b>asha@example.com</b> / <b>password123</b>
         </p>
       )}
@@ -131,7 +132,7 @@ export function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+          <Link to="/login" className="font-extrabold text-ink underline underline-offset-4">
             Log in
           </Link>
         </>
